@@ -9,16 +9,10 @@ interface InventorySummaryProps {
     items: any[]
   }
   itemsCount: number
-  totalValue?: number
+  currentTime?: string
 }
 
-export default function InventorySummary({ inventory, itemsCount }: InventorySummaryProps) {
-  // For all users view, we need to calculate total value from the itemsCount parameter
-  // since inventory.items is empty in the all users summary
-  const totalValue = inventory.items && inventory.items.length > 0
-    ? inventory.items.reduce((sum: number, item: any) => sum + (item.Value || 0) * item.Quantity, 0)
-    : 0 // This will be calculated differently for all users view
-  
+export default function InventorySummary({ inventory, itemsCount, currentTime }: InventorySummaryProps) {
   const isAllUsers = inventory.username === 'All Users'
   
   return (
@@ -43,7 +37,7 @@ export default function InventorySummary({ inventory, itemsCount }: InventorySum
         </div>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="text-center bg-gray-900 rounded-lg p-4 border border-gray-600">
           <h3 className="text-lg font-semibold mb-2 text-blue-400">Total Coins</h3>
           <p className="text-3xl font-bold text-white">{inventory.coins.toLocaleString()}</p>
@@ -52,13 +46,12 @@ export default function InventorySummary({ inventory, itemsCount }: InventorySum
           <h3 className="text-lg font-semibold mb-2 text-purple-400">Total Items</h3>
           <p className="text-3xl font-bold text-white">{itemsCount}</p>
         </div>
-        <div className="text-center bg-gray-900 rounded-lg p-4 border border-gray-600">
-          <h3 className="text-lg font-semibold mb-2 text-indigo-400">Total Value</h3>
-          <p className="text-3xl font-bold text-white">{totalValue.toLocaleString()}</p>
-        </div>
       </div>
       <div className="mt-4 text-center text-sm text-gray-400">
         <p>Last Updated: {new Date(inventory.updated_at).toLocaleString()}</p>
+        {currentTime && (
+          <p className="mt-1 font-mono">{currentTime}</p>
+        )}
       </div>
     </div>
   )

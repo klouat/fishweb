@@ -43,6 +43,7 @@ export default function Home() {
   const [selectedUserId, setSelectedUserId] = useState<string>('')
   const [usersLoading, setUsersLoading] = useState(true)
   const [showUsernames, setShowUsernames] = useState(true)
+  const [currentTime, setCurrentTime] = useState<string>('')
 
   const fetchInventory = async (userId?: string, allUsers?: boolean) => {
     try {
@@ -76,8 +77,39 @@ export default function Home() {
   }
 
   useEffect(() => {
-    fetchInventory()
     fetchUsers()
+  }, [])
+
+  useEffect(() => {
+    if (users.length > 0 && !selectedUserId) {
+      // Auto-select the first user when users are loaded
+      handleUserSelect(users[0].user_id.toString())
+    }
+  }, [users])
+
+  // Real-time clock in GMT+7 (Asia/Jakarta)
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date()
+      // Convert to GMT+7
+      const gmt7Time = new Date(now.getTime() + (7 * 60 * 60 * 1000) + (now.getTimezoneOffset() * 60 * 1000))
+      const formattedTime = gmt7Time.toLocaleString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      })
+      setCurrentTime(`${formattedTime} (GMT+7)`)
+    }
+
+    updateClock()
+    const interval = setInterval(updateClock, 1000)
+
+    return () => clearInterval(interval)
   }, [])
 
   const fetchUsers = async () => {
@@ -107,10 +139,6 @@ export default function Home() {
     }
   }
 
-  const handleFetchLatestInventory = () => {
-    fetchInventory()
-    setSelectedUserId('')
-  }
 
   useEffect(() => {
     let filtered = items
@@ -146,10 +174,6 @@ export default function Home() {
     setFilteredItems(sorted)
   }
 
-  const sortByValue = () => {
-    const sorted = [...filteredItems].sort((a, b) => (b.value * b.quantity) - (a.value * a.quantity))
-    setFilteredItems(sorted)
-  }
 
   const clearFilters = () => {
     setSearchTerm('')
@@ -174,7 +198,6 @@ export default function Home() {
                   disabled={usersLoading}
                   className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-600 disabled:cursor-not-allowed"
                 >
-                  <option value="">Select a user...</option>
                   <option value="all">🌐 All Users (Combined Inventory)</option>
                   {users.map((user) => (
                     <option key={user.user_id} value={user.user_id.toString()}>
@@ -183,12 +206,6 @@ export default function Home() {
                   ))}
                 </select>
               </div>
-              <button
-                onClick={handleFetchLatestInventory}
-                className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-all duration-200"
-              >
-                Latest
-              </button>
             </div>
             {selectedUserId && (
               <div className="mt-2 text-sm text-gray-400">
@@ -224,10 +241,7 @@ export default function Home() {
             <InventorySummary
               inventory={inventory}
               itemsCount={items.length}
-              totalValue={selectedUserId === 'all'
-                ? items.reduce((sum, item) => sum + (item.value * item.quantity), 0)
-                : undefined
-              }
+              currentTime={currentTime}
             />
 
             <div className="bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
@@ -375,12 +389,6 @@ export default function Home() {
                   className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-all duration-200 transform hover:scale-105"
                 >
                   Sort by Quantity
-                </button>
-                <button
-                  onClick={sortByValue}
-                  className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-all duration-200 transform hover:scale-105"
-                >
-                  Sort by Total Value
                 </button>
               </div>
             </div>
